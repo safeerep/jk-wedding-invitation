@@ -22,3 +22,6 @@ dist-ssr
 *.njsproj
 *.sln
 *.sw?
+
+# Guestbook wishes (live guest data — back up, never overwrite from git)
+data/

@@ -1,4 +1,4 @@
-import { useEffect, useState, type CSSProperties, type FormEvent } from 'react'
+import { useEffect, useRef, useState, type CSSProperties, type FormEvent } from 'react'
 
 /* ------------------------------------------------------------------ */
 /* Theme                                                               */
@@ -20,6 +20,17 @@ const FONT = {
     cormorant: '"Cormorant Garamond", "Times New Roman", serif',
     garamond: '"EB Garamond", serif',
 }
+
+const MUSIC_SRC = '/assets/tu-zariya.mp3'
+
+/**
+ * Fluid font size that scales with the invitation card width (container query units),
+ * clamped between a readable minimum on small phones and a maximum on wide screens.
+ * The card is a size container, so `cqw` = 1% of the card width (≤480px on phones, ≤900px on desktop).
+ */
+const fs = (min: number, cqw: number, max: number): CSSProperties => ({
+    fontSize: `clamp(${min}px, ${cqw}cqw, ${max}px)`,
+})
 
 /* ------------------------------------------------------------------ */
 /* Content                                                             */
@@ -87,8 +98,8 @@ function HouseBackground({ offset }: { offset: string }) {
 function SectionTitle({ children, as: Tag = 'h2' }: { children: string; as?: 'h2' | 'h3' }) {
     return (
         <Tag
-            className={`font-bold text-center uppercase ${Tag === 'h2' ? 'text-[20px] md:text-[26px]' : 'text-[18px] md:text-[24px]'}`}
-            style={{ color: BROWN, fontFamily: FONT.times }}
+            className="font-bold text-center uppercase text-balance leading-tight"
+            style={{ color: BROWN, fontFamily: FONT.times, ...(Tag === 'h2' ? fs(19, 5.2, 28) : fs(17, 4.6, 25)) }}
         >
             {children}
         </Tag>
@@ -118,7 +129,7 @@ function useCountdown(target: Date) {
 
 function Hero() {
     const [a, b] = WEDDING.shortNames
-    const nameStyle = { fontFamily: FONT.display, color: BLUE, fontSize: 35 }
+    const nameStyle = { fontFamily: FONT.display, color: BLUE, ...fs(30, 9.2, 76) }
     return (
         <section className="relative isolate w-full aspect-[441/799]">
             <HouseBackground offset="-2.41%" />
@@ -131,14 +142,14 @@ function Hero() {
             <Deco src="flower-decoration.webp" className="left-[74.38%] top-[-8.51%] w-[34.69%] -scale-x-100 z-[4]" />
 
             <p
-                className="absolute left-1/2 top-[14.14%] -translate-x-1/2 z-20 w-[56%] text-center text-[10px] md:text-[13px] uppercase text-balance leading-snug"
-                style={{ color: BROWN, letterSpacing: '0.04em' }}
+                className="absolute left-1/2 top-[14.14%] -translate-x-1/2 z-20 w-[56%] text-center uppercase text-balance leading-snug"
+                style={{ color: BROWN, letterSpacing: '0.06em', ...fs(11, 3.1, 20) }}
             >
                 Welcome to our wedding
             </p>
             <div className="absolute left-1/2 top-[22.03%] -translate-x-1/2 z-20 flex w-[72%] max-w-[330px] md:max-w-[560px] flex-col items-center text-center leading-none">
                 <span className="whitespace-nowrap uppercase" style={nameStyle}>{a}</span>
-                <span className="my-[0.1em]" style={{ fontFamily: FONT.script, color: BROWN, fontSize: 30 }}>&amp;</span>
+                <span className="my-[0.1em]" style={{ fontFamily: FONT.script, color: BROWN, ...fs(26, 7.8, 62) }}>&amp;</span>
                 <span className="whitespace-nowrap uppercase" style={nameStyle}>{b}</span>
             </div>
         </section>
@@ -149,12 +160,12 @@ function Couple() {
     const coupleName = (name: string, role: string) => (
         <>
             <h3
-                className="w-[80%] min-h-[80px] flex items-center justify-center leading-[44px] md:leading-[62px] whitespace-nowrap"
-                style={{ fontSize: 31, fontFamily: FONT.display, color: BROWN }}
+                className="w-full min-h-[64px] md:min-h-[80px] flex items-center justify-center leading-[1.3] text-balance"
+                style={{ fontFamily: FONT.display, color: BROWN, ...fs(25, 7.6, 50) }}
             >
                 {name}
             </h3>
-            <div className="text-xs uppercase" style={{ color: BLUE, fontFamily: FONT.cormorant, letterSpacing: '0.1em' }}>
+            <div className="uppercase" style={{ color: BLUE, fontFamily: FONT.cormorant, letterSpacing: '0.12em', ...fs(12, 3, 16) }}>
                 {role}
             </div>
         </>
@@ -162,20 +173,20 @@ function Couple() {
 
     const family = (f: (typeof WEDDING.families)[number]) => (
         <div className="row-span-4 grid grid-rows-subgrid justify-items-center justify-self-center min-w-0 text-center max-w-[169px] md:max-w-[300px]">
-            <span className="text-[12px] md:text-[16px] mb-1" />
+            <span className="mb-1" />
             {f.parents.map((p) => (
-                <span key={p} className="font-semibold [overflow-wrap:anywhere]" style={{ fontSize: 12 }}>
+                <span key={p} className="font-semibold leading-snug text-balance" style={fs(12, 3.2, 17)}>
                     {p}
                 </span>
             ))}
-            <div className="[overflow-wrap:anywhere] text-[10px] md:text-[13px] mt-2 leading-snug" style={{ color: BLUE }}>
+            <div className="text-balance mt-2 leading-snug" style={{ color: BLUE, ...fs(11, 2.9, 14) }}>
                 {f.address}
             </div>
         </div>
     )
 
     return (
-        <section className="relative isolate px-[37px] md:px-[64px] pt-[12px] md:pt-[24px] pb-[20px] md:pb-[40px] z-10">
+        <section className="relative isolate px-[24px] min-[380px]:px-[37px] md:px-[64px] pt-[12px] md:pt-[24px] pb-[20px] md:pb-[40px] z-10">
             <HouseBackground offset="-6.67%" />
             <Deco src="frame-decoration.webp" className="left-[-2.49%] top-[-90px] md:top-[-243px] w-[104.54%] z-[1]" />
             <Deco src="archframe1-decoration.webp" className="z-[1] top-[-91px] md:top-[-186px]" style={{ left: '-16.55%', width: '41.27%' }} />
@@ -204,8 +215,8 @@ function Couple() {
                 </div>
 
                 <div
-                    className="relative text-center text-[16px] md:text-[20px] flex flex-col gap-1 mx-auto md:max-w-[560px]"
-                    style={{ fontFamily: FONT.body, color: BROWN }}
+                    className="relative text-center leading-normal flex flex-col gap-1 mx-auto md:max-w-[560px]"
+                    style={{ fontFamily: FONT.body, color: BROWN, ...fs(14, 4, 22) }}
                 >
                     WE JOYFULLY ANNOUNCE
                     <br />
@@ -214,7 +225,7 @@ function Couple() {
 
                 <div className="w-full min-w-0 relative flex flex-col items-center text-center gap-3 md:gap-4">
                     {coupleName(WEDDING.groom, 'Groom')}
-                    <div className="text-[35px] md:text-[48px] leading-none" style={{ color: BROWN, fontFamily: FONT.scriptAlt }}>
+                    <div className="leading-none" style={{ color: BROWN, fontFamily: FONT.scriptAlt, ...fs(32, 9, 54) }}>
                         &amp;
                     </div>
                     {coupleName(WEDDING.bride, 'Bride')}
@@ -244,14 +255,14 @@ function MonthCalendar({ date }: { date: Date }) {
     return (
         <div className="w-full mx-auto rounded-lg overflow-hidden" style={{ color: BROWN }}>
             <div
-                className="text-center py-2.5 text-[15px] md:text-[19px] font-bold tracking-wide border-b"
-                style={{ borderColor: `color-mix(in srgb, ${BROWN} 27%, transparent)`, fontFamily: FONT.times }}
+                className="text-center py-2.5 font-bold tracking-wide border-b"
+                style={{ borderColor: `color-mix(in srgb, ${BROWN} 27%, transparent)`, fontFamily: FONT.times, ...fs(16, 4, 20) }}
             >
                 {title}
             </div>
             <div className="grid grid-cols-7 border-b-2" style={{ borderColor: BROWN }}>
                 {['Mo', 'Tu', 'We', 'Th', 'Fr', 'Sa', 'Su'].map((d) => (
-                    <div key={d} className="text-center py-1.5 text-[10px] md:text-[11px] font-medium opacity-60">
+                    <div key={d} className="text-center py-1.5 text-[11px] md:text-[12px] font-medium opacity-70">
                         {d}
                     </div>
                 ))}
@@ -265,7 +276,7 @@ function MonthCalendar({ date }: { date: Date }) {
                                 <span className="relative z-10 text-[11px] md:text-[12px] font-bold text-white">{day}</span>
                             </div>
                         ) : (
-                            day && <span className="text-[12px] md:text-[13px]">{day}</span>
+                            day && <span className="text-[13px] md:text-[14px]">{day}</span>
                         )}
                     </div>
                 ))}
@@ -278,10 +289,10 @@ function Countdown() {
     const { days, hours, minutes, seconds, done } = useCountdown(WEDDING.date)
     return (
         <div className="flex items-center justify-center flex-col mt-4">
-            <h2 className="text-[15px] md:text-[18px] uppercase" style={{ fontFamily: FONT.body, color: BLUE }}>
+            <h2 className="uppercase tracking-wide" style={{ fontFamily: FONT.body, color: BLUE, ...fs(14, 3.8, 19) }}>
                 Countdown
             </h2>
-            <p className="text-center mt-2 text-[15px] md:text-[18px] font-semibold" style={{ color: BLUE, fontFamily: FONT.body }}>
+            <p className="text-center mt-2 font-semibold text-balance" style={{ color: BLUE, fontFamily: FONT.body, ...fs(14, 4, 20) }}>
                 {done ? 'Today is the day!' : `${days} days ${hours} hours ${minutes} min ${seconds} sec`}
             </p>
         </div>
@@ -309,21 +320,24 @@ function Details() {
                     className="relative mt-6 md:mt-8 flex w-full flex-col items-center gap-5 md:gap-7 text-center"
                     style={{ fontFamily: FONT.body, color: BLUE }}
                 >
-                    <h3 className="text-[16px] md:text-[20px] uppercase text-balance font-semibold" style={{ color: BROWN }}>
+                    <h3 className="uppercase text-balance font-semibold leading-snug" style={{ color: BROWN, ...fs(15, 4.2, 21) }}>
                         The celebration will take place&nbsp;at:
                     </h3>
 
-                    <div className="flex w-full max-w-[165px] md:max-w-[230px] items-center justify-between text-[15px] md:text-[18px] uppercase font-semibold whitespace-nowrap min-w-max gap-x-3">
+                    <div
+                        className="flex w-full max-w-[165px] md:max-w-[230px] items-center justify-between uppercase font-semibold whitespace-nowrap min-w-max gap-x-3"
+                        style={fs(15, 4, 19)}
+                    >
                         <span>{WEDDING.weekday}</span>
                         <span>{WEDDING.time}</span>
                     </div>
 
-                    <div className="flex items-center gap-6" style={{ color: BROWN, fontFamily: FONT.times }}>
-                        <span className="text-[57px] md:text-[76px] leading-none" style={{ fontFamily: FONT.body }}>
+                    <div className="flex items-center gap-5 md:gap-6" style={{ color: BROWN, fontFamily: FONT.times }}>
+                        <span className="leading-none" style={{ fontFamily: FONT.body, ...fs(50, 14, 80) }}>
                             {day}
                         </span>
                         <div className="w-px h-[46px] md:h-[62px] opacity-60" style={{ backgroundColor: BROWN }} />
-                        <div className="flex flex-col items-start justify-center gap-1 text-left text-[17px] md:text-[22px] uppercase">
+                        <div className="flex flex-col items-start justify-center gap-1 text-left uppercase" style={fs(16, 4.4, 23)}>
                             <span>{month}</span>
                             <span>{year}</span>
                         </div>
@@ -350,8 +364,8 @@ function Details() {
                         href={CALENDAR_URL}
                         target="_blank"
                         rel="noopener noreferrer"
-                        className="inline-flex items-center justify-center text-[13px] md:text-[16px] underline underline-offset-4 decoration-1 transition-opacity hover:opacity-70"
-                        style={{ color: BLUE, fontFamily: FONT.times }}
+                        className="inline-flex items-center justify-center py-1 underline underline-offset-4 decoration-1 transition-opacity hover:opacity-70"
+                        style={{ color: BLUE, fontFamily: FONT.times, ...fs(15, 3.8, 18) }}
                     >
                         Add to Calendar
                     </a>
@@ -362,8 +376,8 @@ function Details() {
                         type="button"
                         onClick={() => setRsvpSent(true)}
                         disabled={rsvpSent}
-                        className="text-[13px] md:text-base inline-flex items-center justify-center rounded-full px-7 py-2 text-white transition-transform hover:scale-[1.03] disabled:hover:scale-100"
-                        style={{ backgroundColor: BLUE, fontFamily: FONT.body }}
+                        className="inline-flex items-center justify-center rounded-full px-7 py-2.5 text-white tracking-wide transition-transform hover:scale-[1.03] disabled:hover:scale-100"
+                        style={{ backgroundColor: BLUE, fontFamily: FONT.body, ...fs(14, 3.6, 17) }}
                     >
                         {rsvpSent ? 'THANK YOU!' : 'CONFIRM ATTENDANCE'}
                     </button>
@@ -381,8 +395,8 @@ function Venue() {
                     <div className="relative text-center">
                         <SectionTitle as="h3">Celebration Party&nbsp;Venue</SectionTitle>
                         <div
-                            className="mx-auto max-w-sm md:max-w-[500px] text-center text-[12px] md:text-[15px]"
-                            style={{ color: BLUE, fontFamily: FONT.body }}
+                            className="mx-auto mt-1 max-w-sm md:max-w-[500px] text-center"
+                            style={{ color: BLUE, fontFamily: FONT.body, ...fs(14, 3.6, 18) }}
                         >
                             {WEDDING.venue}
                         </div>
@@ -400,8 +414,8 @@ function Venue() {
                             href={DIRECTIONS_URL}
                             target="_blank"
                             rel="noopener noreferrer"
-                            className="inline-flex items-center gap-2 rounded-full px-5 py-2 text-sm md:text-base font-semibold transition-transform hover:scale-[1.03]"
-                            style={{ color: BLUE, fontFamily: FONT.body }}
+                            className="inline-flex items-center gap-2 rounded-full px-5 py-2 font-semibold transition-transform hover:scale-[1.03]"
+                            style={{ color: BLUE, fontFamily: FONT.body, ...fs(15, 3.6, 17) }}
                         >
                             <svg
                                 className="h-4 w-4 shrink-0"
@@ -455,7 +469,7 @@ function Schedule() {
                     >
                         {WEDDING.schedule.map((item, i) => (
                             <li key={item.label} className="contents">
-                                <span className="pt-0.5 text-right text-[16px] md:text-[17px] leading-snug" style={{ color: BROWN }}>
+                                <span className="pt-0.5 text-right leading-snug" style={{ color: BROWN, ...fs(16, 3.8, 18) }}>
                                     {item.icon && (
                                         <span className="relative inline-block">
                                             <span
@@ -483,7 +497,7 @@ function Schedule() {
                                         }}
                                     />
                                 </span>
-                                <span className="pt-0.5 text-start text-[17px] md:text-[19px] font-medium leading-snug" style={{ color: BLUE }}>
+                                <span className="pt-0.5 text-start font-medium leading-snug" style={{ color: BLUE, ...fs(16, 4.2, 21) }}>
                                     {item.label}
                                 </span>
                             </li>
@@ -495,21 +509,54 @@ function Schedule() {
     )
 }
 
-type Wish = { name: string; message: string }
+// Saved server-side to data/wishes.json — see server/wishesApi.ts
+type Wish = { id: string; name: string; message: string; createdAt: string }
+const WISHES_API = '/api/wishes'
 
 function Guestbook() {
     const [name, setName] = useState('')
     const [message, setMessage] = useState('')
     const [wishes, setWishes] = useState<Wish[]>([])
+    const [loading, setLoading] = useState(true)
+    const [sending, setSending] = useState(false)
+    const [error, setError] = useState<string | null>(null)
 
     const inputStyle: CSSProperties = { borderColor: `${BROWN}88`, color: BROWN, backgroundColor: '#fff' }
 
-    const submit = (e: FormEvent) => {
+    useEffect(() => {
+        let cancelled = false
+        fetch(WISHES_API)
+            .then((r) => (r.ok ? r.json() : Promise.reject(new Error(String(r.status)))))
+            .then((data: Wish[]) => !cancelled && setWishes(data))
+            .catch(() => !cancelled && setError('Could not load wishes right now.'))
+            .finally(() => !cancelled && setLoading(false))
+        return () => {
+            cancelled = true
+        }
+    }, [])
+
+    const submit = async (e: FormEvent) => {
         e.preventDefault()
-        if (!name.trim() || !message.trim()) return
-        setWishes((w) => [{ name: name.trim(), message: message.trim() }, ...w])
-        setName('')
-        setMessage('')
+        if (!name.trim() || !message.trim() || sending) return
+        setSending(true)
+        setError(null)
+        try {
+            const res = await fetch(WISHES_API, {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ name: name.trim(), message: message.trim() }),
+            })
+            if (!res.ok) throw new Error(String(res.status))
+            const saved: Wish = await res.json()
+            setWishes((w) => [saved, ...w])
+            setName('')
+            setMessage('')
+        } catch {
+            // Keep what they typed so they can retry.
+            setError("Sorry, your wish couldn't be sent. Please try again.")
+        } finally {
+            setSending(false)
+        }
     }
 
     return (
@@ -518,16 +565,17 @@ function Guestbook() {
                 className="relative z-10 px-6 md:px-10 pt-8 md:pt-10 pb-7 md:pb-9"
                 style={{ color: BLUE, fontFamily: FONT.body }}
             >
-                <h2 className="font-semibold text-[20px] md:text-[26px] text-center uppercase" style={{ color: BROWN, fontFamily: FONT.garamond }}>
+                <h2 className="font-semibold text-center uppercase" style={{ color: BROWN, fontFamily: FONT.garamond, ...fs(19, 5.2, 28) }}>
                     Guestbook
                 </h2>
 
                 <form onSubmit={submit} className="mt-6 mx-auto w-full md:max-w-[600px]">
-                    <div className="rounded-2xl border p-6 shadow-sm bg-white" style={{ borderColor: `${BROWN}38` }}>
+                    <div className="rounded-2xl border p-4 min-[380px]:p-6 shadow-sm bg-white" style={{ borderColor: `${BROWN}38` }}>
+                        {/* text-base (16px) on inputs prevents iOS Safari from zooming in on focus */}
                         <input
                             placeholder="Enter your name*"
-                            className="mb-4 w-full rounded-lg border px-4 py-3 text-sm focus:outline-none"
-                            maxLength={500}
+                            className="mb-4 w-full rounded-lg border px-4 py-3 text-base focus:outline-none"
+                            maxLength={100}
                             required
                             type="text"
                             value={name}
@@ -536,34 +584,42 @@ function Guestbook() {
                         />
                         <textarea
                             placeholder="Enter your wishes*"
-                            className="w-full rounded-lg border px-4 py-3 text-sm focus:outline-none resize-none"
+                            className="w-full rounded-lg border px-4 py-3 text-base focus:outline-none resize-none"
                             rows={4}
-                            maxLength={10000}
+                            maxLength={2000}
                             required
                             value={message}
                             onChange={(e) => setMessage(e.target.value)}
                             style={inputStyle}
                         />
+                        {error && (
+                            <p role="alert" className="mt-3 text-[14px] text-[#a24a3c]">
+                                {error}
+                            </p>
+                        )}
                         <div className="mt-4 flex justify-end">
                             <button
                                 type="submit"
-                                className="rounded-full px-6 py-2 text-sm font-semibold text-white transition-transform hover:scale-105"
+                                disabled={sending}
+                                className="rounded-full px-6 py-2.5 text-[15px] font-semibold tracking-wide text-white transition-transform hover:scale-105 disabled:opacity-60 disabled:hover:scale-100"
                                 style={{ backgroundColor: BROWN, fontFamily: FONT.garamond }}
                             >
-                                SEND WISHES
+                                {sending ? 'SENDING…' : 'SEND WISHES'}
                             </button>
                         </div>
                     </div>
                 </form>
 
                 <div className="mt-8 w-full space-y-3 mx-auto md:max-w-[600px]">
-                    {wishes.length === 0 ? (
-                        <p className="text-center text-sm opacity-70">No wishes yet. Be the first!</p>
+                    {loading ? (
+                        <p className="text-center text-[15px] opacity-70">Loading wishes…</p>
+                    ) : wishes.length === 0 ? (
+                        <p className="text-center text-[15px] opacity-70">No wishes yet. Be the first!</p>
                     ) : (
-                        wishes.map((w, i) => (
-                            <div key={i} className="rounded-xl border bg-white/70 px-4 py-3" style={{ borderColor: `${BROWN}38` }}>
-                                <p className="font-semibold text-sm" style={{ color: BROWN }}>{w.name}</p>
-                                <p className="text-sm whitespace-pre-line">{w.message}</p>
+                        wishes.map((w) => (
+                            <div key={w.id} className="rounded-xl border bg-white/70 px-4 py-3" style={{ borderColor: `${BROWN}38` }}>
+                                <p className="font-semibold text-[15px]" style={{ color: BROWN }}>{w.name}</p>
+                                <p className="text-[15px] leading-relaxed whitespace-pre-line [overflow-wrap:anywhere]">{w.message}</p>
                             </div>
                         ))
                     )}
@@ -577,12 +633,132 @@ function Footer() {
     return (
         <div className="relative isolate">
             <footer className="relative z-20 flex flex-col items-center px-6 md:px-10 pb-[150px] md:pb-[280px] text-center">
-                <span className="text-[11px] md:text-[15px] mx-auto md:max-w-[560px]" style={{ color: BROWN, fontFamily: FONT.body }}>
+                <span className="mx-auto max-w-[300px] md:max-w-[560px] text-balance leading-snug" style={{ color: BROWN, fontFamily: FONT.body, ...fs(13, 3.4, 18) }}>
                     Your presence would be the greatest gift we could receive!
                 </span>
             </footer>
             <Deco src="scene-decoration.webp" className="bottom-0 left-[-20.18%] w-[140.36%] translate-y-[10%] z-10" />
         </div>
+    )
+}
+
+/* ------------------------------------------------------------------ */
+/* Background music                                                    */
+/* ------------------------------------------------------------------ */
+
+function BackgroundMusic() {
+    const audioRef = useRef<HTMLAudioElement>(null)
+    const buttonRef = useRef<HTMLButtonElement>(null)
+    const [isPlaying, setIsPlaying] = useState(true)
+    // Once the guest presses play/pause themselves, we never auto-start again.
+    const userChoseRef = useRef(false)
+    // Remembers whether music was playing when the tab was hidden, to resume on return.
+    const resumeOnVisibleRef = useRef(false)
+
+    const play = async () => {
+        const audio = audioRef.current
+        if (!audio) return false
+        try {
+            await audio.play()
+            return true
+        } catch {
+            return false // autoplay blocked until the guest interacts with the page
+        }
+    }
+
+    const pause = () => audioRef.current?.pause()
+
+    // Try to start right away; browsers usually block this, so fall back to the first tap/click/key.
+    useEffect(() => {
+        const events = ['pointerdown', 'touchend', 'keydown'] as const
+        const removeListeners = () => events.forEach((e) => window.removeEventListener(e, onFirstInteraction))
+
+        function onFirstInteraction(e: Event) {
+            removeListeners()
+            // A tap on the music button is handled by its own click handler.
+            if (userChoseRef.current || buttonRef.current?.contains(e.target as Node)) return
+            void play()
+        }
+
+        void play().then((started) => {
+            if (!started && !userChoseRef.current) {
+                events.forEach((e) => window.addEventListener(e, onFirstInteraction, { passive: true }))
+            }
+        })
+        return removeListeners
+    }, [])
+
+    // Pause while the tab is in the background, resume when the guest comes back.
+    useEffect(() => {
+        const onVisibility = () => {
+            const audio = audioRef.current
+            if (!audio) return
+            if (document.hidden) {
+                resumeOnVisibleRef.current = !audio.paused
+                audio.pause()
+            } else if (resumeOnVisibleRef.current) {
+                resumeOnVisibleRef.current = false
+                void play()
+            }
+        }
+        document.addEventListener('visibilitychange', onVisibility)
+        return () => document.removeEventListener('visibilitychange', onVisibility)
+    }, [])
+
+    const toggle = () => {
+        userChoseRef.current = true
+        if (audioRef.current?.paused) void play()
+        else pause()
+    }
+
+    return (
+        <>
+            <audio
+                ref={audioRef}
+                src={MUSIC_SRC}
+                loop
+                preload="auto"
+                onPlay={() => setIsPlaying(true)}
+                onPause={() => setIsPlaying(false)}
+            />
+            <div
+                className="fixed z-50 right-4 bottom-4 sm:right-6 sm:bottom-6 flex items-center gap-2 rounded-full border py-1.5 pl-1.5 pr-4 shadow-lg backdrop-blur-md"
+                style={{
+                    backgroundColor: `color-mix(in srgb, ${CREAM} 88%, transparent)`,
+                    borderColor: `color-mix(in srgb, ${BROWN} 35%, transparent)`,
+                    marginBottom: 'env(safe-area-inset-bottom)',
+                }}
+            >
+                <button
+                    ref={buttonRef}
+                    type="button"
+                    onClick={toggle}
+                    aria-label={isPlaying ? 'Pause background music' : 'Play background music'}
+                    aria-pressed={isPlaying}
+                    className="grid h-10 w-10 cursor-pointer place-items-center rounded-full text-white transition-transform hover:scale-105 active:scale-95"
+                    style={{ backgroundColor: BLUE }}
+                >
+                    {isPlaying ? (
+                        <svg viewBox="0 0 24 24" className="h-4 w-4" fill="currentColor" aria-hidden="true">
+                            <rect x="6" y="5" width="4" height="14" rx="1" />
+                            <rect x="14" y="5" width="4" height="14" rx="1" />
+                        </svg>
+                    ) : (
+                        <svg viewBox="0 0 24 24" className="h-[18px] w-[18px]" fill="currentColor" aria-hidden="true">
+                            <path d="M9 18V5l12-2v13" fill="none" stroke="currentColor" strokeWidth={2} strokeLinecap="round" strokeLinejoin="round" />
+                            <circle cx="6" cy="18" r="3" />
+                            <circle cx="18" cy="16" r="3" />
+                        </svg>
+                    )}
+                </button>
+                <span
+                    className="text-[11px] font-semibold uppercase tracking-[0.16em]"
+                    style={{ color: BROWN, fontFamily: FONT.cormorant }}
+                >
+                    Tu Zariya
+                </span>
+            </div>
+        </>
     )
 }
 
@@ -593,10 +769,12 @@ function Footer() {
 export default function QasrBlueInvitation() {
     return (
         <main className="min-h-screen w-full bg-white">
+            <BackgroundMusic />
             <div className="flex w-full justify-center overflow-x-clip">
                 <div
                     className="relative w-full max-w-[480px] md:max-w-[900px] md:mx-auto isolate overflow-visible md:overflow-hidden md:border md:border-[#72614b33]"
-                    style={{ backgroundColor: CREAM, color: BLUE }}
+                    // inline-size container so `fs()` font sizes scale with the card width, not the viewport
+                    style={{ backgroundColor: CREAM, color: BLUE, containerType: 'inline-size' }}
                 >
                     <Hero />
                     <Couple />
