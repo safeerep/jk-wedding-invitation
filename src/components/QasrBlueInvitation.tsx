@@ -224,9 +224,9 @@ function Couple() {
                     THE WEDDING OF OUR CHILDREN
                 </div>
 
-                <div className="w-full min-w-0 relative flex flex-col items-center text-center gap-3 md:gap-4">
+                <div className="w-full min-w-0 relative flex flex-col items-center text-center gap-3 md:gap-4 font-bold">
                     {coupleName(WEDDING.groom, 'Groom')}
-                    <div className="leading-none" style={{ color: BROWN, fontFamily: FONT.scriptAlt, ...fs(32, 9, 54) }}>
+                    <div className="leading-none" style={{ color: BROWN, fontFamily: FONT.scriptAlt, ...fs(18, 9, 28) }}>
                         &amp;
                     </div>
                     {coupleName(WEDDING.bride, 'Bride')}
