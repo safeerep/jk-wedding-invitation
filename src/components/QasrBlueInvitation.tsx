@@ -320,7 +320,7 @@ function Details() {
                     className="relative mt-6 md:mt-8 flex w-full flex-col items-center gap-5 md:gap-7 text-center"
                     style={{ fontFamily: FONT.body, color: BLUE }}
                 >
-                    <h3 className="uppercase text-balance font-semibold leading-snug" style={{ color: BROWN, ...fs(15, 4.2, 21) }}>
+                    <h3 className="uppercase text-balance font-semibold leading-snug" style={{ color: BROWN, ...fs(15, 4.2, 12) }}>
                         The celebration will take place&nbsp;at:
                     </h3>
 
