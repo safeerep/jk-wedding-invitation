@@ -21,7 +21,8 @@ const FONT = {
     garamond: '"EB Garamond", serif',
 }
 
-const MUSIC_SRC = '/assets/tu-zariya.mp3'
+// const MUSIC_SRC = '/assets/tu-zariya.mp3'
+const MUSIC_SRC = '/assets/nasheed.mp3'
 
 /**
  * Fluid font size that scales with the invitation card width (container query units),
@@ -755,7 +756,7 @@ function BackgroundMusic() {
                     className="text-[11px] font-semibold uppercase tracking-[0.16em]"
                     style={{ color: BROWN, fontFamily: FONT.cormorant }}
                 >
-                    Tu Zariya
+                    Music
                 </span>
             </div>
         </>
