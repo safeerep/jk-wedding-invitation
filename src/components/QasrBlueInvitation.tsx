@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState, type CSSProperties, type FormEvent } from 'react'
+import { useEffect, useRef, useState, type CSSProperties, type FormEvent, type RefObject } from 'react'
 
 /* ------------------------------------------------------------------ */
 /* Theme                                                               */
@@ -647,10 +647,15 @@ function Footer() {
 /* Background music                                                    */
 /* ------------------------------------------------------------------ */
 
-function BackgroundMusic() {
-    const audioRef = useRef<HTMLAudioElement>(null)
+/**
+ * `audioRef` is owned by the page so the cover's "Open" tap can call `play()` synchronously inside
+ * the tap handler — the only reliable way to get sound on mobile. `enabled` stays false while the
+ * cover is showing: no autoplay attempt behind the cover, and the floating control is hidden.
+ */
+function BackgroundMusic({ audioRef, enabled }: { audioRef: RefObject<HTMLAudioElement | null>; enabled: boolean }) {
     const buttonRef = useRef<HTMLButtonElement>(null)
-    const [isPlaying, setIsPlaying] = useState(true)
+    // Reflects real playback (driven by the audio element's play/pause events).
+    const [isPlaying, setIsPlaying] = useState(false)
     // Once the guest presses play/pause themselves, we never auto-start again.
     const userChoseRef = useRef(false)
     // Remembers whether music was playing when the tab was hidden, to resume on return.
@@ -669,25 +674,34 @@ function BackgroundMusic() {
 
     const pause = () => audioRef.current?.pause()
 
-    // Try to start right away; browsers usually block this, so fall back to the first tap/click/key.
+    // Fallback once the invitation is open: if the cover's play() didn't take (or wasn't playing yet),
+    // try again now and on every later interaction until playback actually starts.
+    // Note: on phones `pointerdown`/`touchstart` do NOT count as a user gesture for audio;
+    // only `touchend`/`pointerup`/`click`/`keydown` do — so we must not give up after the first event.
     useEffect(() => {
-        const events = ['pointerdown', 'touchend', 'keydown'] as const
-        const removeListeners = () => events.forEach((e) => window.removeEventListener(e, onFirstInteraction))
-
-        function onFirstInteraction(e: Event) {
-            removeListeners()
-            // A tap on the music button is handled by its own click handler.
-            if (userChoseRef.current || buttonRef.current?.contains(e.target as Node)) return
-            void play()
+        if (!enabled) return
+        const events = ['touchend', 'pointerup', 'click', 'keydown'] as const
+        let done = false
+        const removeListeners = () => {
+            done = true
+            events.forEach((e) => window.removeEventListener(e, onInteraction, true))
         }
 
-        void play().then((started) => {
-            if (!started && !userChoseRef.current) {
-                events.forEach((e) => window.addEventListener(e, onFirstInteraction, { passive: true }))
-            }
-        })
+        function onInteraction(e: Event) {
+            if (done) return
+            // The guest made their own choice, or tapped the music button (its click handler decides).
+            if (userChoseRef.current) return removeListeners()
+            if (buttonRef.current?.contains(e.target as Node)) return
+            void play().then((started) => started && removeListeners())
+        }
+
+        // capture: runs even if some element stops propagation
+        events.forEach((e) => window.addEventListener(e, onInteraction, { passive: true, capture: true }))
+        if (audioRef.current && !audioRef.current.paused) removeListeners()
+        else void play().then((started) => started && removeListeners())
         return removeListeners
-    }, [])
+        // eslint-disable-next-line react-hooks/exhaustive-deps
+    }, [enabled])
 
     // Pause while the tab is in the background, resume when the guest comes back.
     useEffect(() => {
@@ -704,6 +718,8 @@ function BackgroundMusic() {
         }
         document.addEventListener('visibilitychange', onVisibility)
         return () => document.removeEventListener('visibilitychange', onVisibility)
+        // audioRef is a stable ref object; play only reads it
+        // eslint-disable-next-line react-hooks/exhaustive-deps
     }, [])
 
     const toggle = () => {
@@ -723,6 +739,7 @@ function BackgroundMusic() {
                 onPause={() => setIsPlaying(false)}
             />
             <div
+                hidden={!enabled}
                 className="fixed z-50 right-4 bottom-4 sm:right-6 sm:bottom-6 flex items-center gap-2 rounded-full border py-1.5 pl-1.5 pr-4 shadow-lg backdrop-blur-md"
                 style={{
                     backgroundColor: `color-mix(in srgb, ${CREAM} 88%, transparent)`,
@@ -767,10 +784,127 @@ function BackgroundMusic() {
 /* Page                                                                */
 /* ------------------------------------------------------------------ */
 
+/* ------------------------------------------------------------------ */
+/* Cover — "Tap to open". The tap is the user gesture that lets music   */
+/* play on mobile, so the invitation always opens with the nasheed.     */
+/* ------------------------------------------------------------------ */
+
+const COVER_FADE_MS = 900
+
+function Cover({ onOpen }: { onOpen: () => void }) {
+    const [a, b] = WEDDING.shortNames
+    const [leaving, setLeaving] = useState(false)
+    const [gone, setGone] = useState(false)
+
+    // Keep the page behind from scrolling while the cover is up; start at the top once opened.
+    useEffect(() => {
+        if (gone) return
+        const prev = document.body.style.overflow
+        document.body.style.overflow = 'hidden'
+        return () => {
+            document.body.style.overflow = prev
+        }
+    }, [gone])
+
+    if (gone) return null
+
+    const open = () => {
+        if (leaving) return
+        onOpen() // must run synchronously inside the tap handler (starts the music)
+        window.scrollTo(0, 0)
+        setLeaving(true)
+        const reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches
+        setTimeout(() => setGone(true), reduced ? 0 : COVER_FADE_MS)
+    }
+
+    const d = WEDDING.date
+    const dateLine = [d.getDate(), d.getMonth() + 1, d.getFullYear()].map((n) => String(n).padStart(2, '0')).join(' · ')
+
+    return (
+        <div
+            role="dialog"
+            aria-modal="true"
+            aria-label={`Wedding invitation of ${a} and ${b}`}
+            className="fixed inset-0 z-[60] flex justify-center overflow-hidden motion-safe:transition-[opacity,transform] ease-out"
+            style={{
+                backgroundColor: CREAM,
+                opacity: leaving ? 0 : 1,
+                transform: leaving ? 'scale(1.04)' : 'none',
+                transitionDuration: `${COVER_FADE_MS}ms`,
+                pointerEvents: leaving ? 'none' : 'auto',
+            }}
+        >
+            <div
+                className="relative isolate h-full w-full max-w-[480px] md:max-w-[900px] overflow-hidden"
+                style={{ containerType: 'inline-size' }}
+            >
+                <Deco src="house-background.webp" className="left-[-56.46%] bottom-0 w-[213.15%] opacity-30 -z-10" />
+                {/* Arched pillars with lanterns framing both sides */}
+                <Deco src="archframe2-decoration.webp" className="top-0 left-[-14%] w-[36%] md:w-[24%] md:left-[-6%]" />
+                <Deco src="archframe2-decoration.webp" className="top-0 right-[-14%] w-[36%] md:w-[24%] md:right-[-6%] -scale-x-100" />
+                {/* Flower vases at the foot */}
+                <Deco src="flower3-decoration.webp" className="bottom-[-2%] left-[-6%] w-[34%] md:w-[20%] md:left-[2%]" />
+                <Deco src="flower3-decoration.webp" className="bottom-[-2%] right-[-6%] w-[34%] md:w-[20%] md:right-[2%] -scale-x-100" />
+
+                <div
+                    className="absolute inset-0 z-10 flex flex-col items-center justify-center px-[22%] md:px-[26%] text-center"
+                    style={{ paddingBottom: 'max(6vh, env(safe-area-inset-bottom))' }}
+                >
+                    <p
+                        className="uppercase text-balance leading-snug"
+                        style={{ color: BROWN, fontFamily: FONT.cormorant, letterSpacing: '0.18em', ...fs(11, 3, 15) }}
+                    >
+                        You are invited to the wedding of
+                    </p>
+
+                    <div className="my-[6cqw] md:my-[3cqw] flex flex-col items-center leading-none">
+                        <span className="uppercase whitespace-nowrap" style={{ fontFamily: FONT.display, color: BLUE, ...fs(36, 12, 76) }}>{a}</span>
+                        <span className="my-[0.08em]" style={{ fontFamily: FONT.script, color: BROWN, ...fs(30, 9, 58) }}>&amp;</span>
+                        <span className="uppercase whitespace-nowrap" style={{ fontFamily: FONT.display, color: BLUE, ...fs(36, 12, 76) }}>{b}</span>
+                    </div>
+
+                    <div className="flex items-center gap-3" style={{ color: BROWN }} aria-hidden="true">
+                        <span className="h-px w-8" style={{ backgroundColor: `color-mix(in srgb, ${BROWN} 45%, transparent)` }} />
+                        <span style={{ fontFamily: FONT.times, letterSpacing: '0.12em', ...fs(13, 3.4, 18) }}>{dateLine}</span>
+                        <span className="h-px w-8" style={{ backgroundColor: `color-mix(in srgb, ${BROWN} 45%, transparent)` }} />
+                    </div>
+                    <span className="sr-only">{d.toDateString()}</span>
+
+                    <button
+                        type="button"
+                        onClick={open}
+                        className="mt-[9cqw] md:mt-[4cqw] inline-flex cursor-pointer items-center gap-2.5 rounded-full px-7 py-3 font-semibold tracking-wide text-white shadow-lg transition-transform hover:scale-105 active:scale-95 focus-visible:outline-2 focus-visible:outline-offset-4"
+                        style={{ backgroundColor: BLUE, fontFamily: FONT.body, outlineColor: BLUE, ...fs(15, 3.8, 18) }}
+                    >
+                        <svg viewBox="0 0 24 24" className="h-[1.1em] w-[1.1em]" fill="none" stroke="currentColor" strokeWidth={1.8} strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                            <rect x="3" y="5" width="18" height="14" rx="2" />
+                            <path d="m3 7 9 6 9-6" />
+                        </svg>
+                        Open Invitation
+                    </button>
+                    <p className="mt-3 opacity-75" style={{ color: BROWN, fontFamily: FONT.cormorant, ...fs(12, 3, 14) }}>
+                        Best experienced with sound on
+                    </p>
+                </div>
+            </div>
+        </div>
+    )
+}
+
 export default function QasrBlueInvitation() {
+    const audioRef = useRef<HTMLAudioElement>(null)
+    const [opened, setOpened] = useState(false)
+
+    const openInvitation = () => {
+        // Called synchronously from the cover's tap handler, so mobile browsers allow sound.
+        void audioRef.current?.play().catch(() => {}) // BackgroundMusic retries if this is refused
+        setOpened(true)
+    }
+
     return (
         <main className="min-h-screen w-full bg-white">
-            <BackgroundMusic />
+            <Cover onOpen={openInvitation} />
+            <BackgroundMusic audioRef={audioRef} enabled={opened} />
             <div className="flex w-full justify-center overflow-x-clip">
                 <div
                     className="relative w-full max-w-[480px] md:max-w-[900px] md:mx-auto isolate overflow-visible md:overflow-hidden md:border md:border-[#72614b33]"
