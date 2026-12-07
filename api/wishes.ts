@@ -9,7 +9,7 @@
  *   GET  /api/wishes                       → Wish[] (newest first)
  *   POST /api/wishes  { name, message }    → Wish (201)
  */
-import { BlobPreconditionFailedError, get, put } from '@vercel/blob'
+import { BlobNotFoundError, BlobPreconditionFailedError, get, head, put } from '@vercel/blob'
 import { randomUUID } from 'node:crypto'
 import { mkdir, readFile, rename, writeFile } from 'node:fs/promises'
 import path from 'node:path'
@@ -30,11 +30,22 @@ type Snapshot = { wishes: Wish[]; etag: string | null }
 
 async function load(): Promise<Snapshot> {
     if (blobEnabled()) {
+        // The ETag must come from the Blob metadata API (head), the same source `put({ ifMatch })`
+        // checks against. The HTTP `etag` header on the download can be formatted differently,
+        // which made every update fail its precondition. head() runs BEFORE the download, so if
+        // the file changes in between, our ifMatch is stale and the write safely retries.
+        let etag: string
+        try {
+            etag = (await head(BLOB_PATH)).etag
+        } catch (err) {
+            if (err instanceof BlobNotFoundError) return { wishes: [], etag: null }
+            throw err
+        }
         // useCache: false → always the latest file, never a stale CDN copy
         const res = await get(BLOB_PATH, { access: 'private', useCache: false })
-        if (!res || res.statusCode !== 200) return { wishes: [], etag: null }
+        if (!res || res.statusCode !== 200 || !res.stream) throw new Error('wishes.json exists but could not be read')
         const data: unknown = JSON.parse(await new Response(res.stream).text())
-        return { wishes: Array.isArray(data) ? data : [], etag: res.blob.etag }
+        return { wishes: Array.isArray(data) ? data : [], etag }
     }
     try {
         const data: unknown = JSON.parse(await readFile(LOCAL_FILE, 'utf8'))
